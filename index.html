@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Cherish Appointment Booking | Cherish.EstateProp</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+  <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Prompt', 'sans-serif'] },
+          colors: {
+            dusty: '#C98F95',
+            softpink: '#FDF2F4',
+            warmbeige: '#F8F4EF',
+            choco: '#4A352F',
+            rosegold: '#B87D75',
+            rosegoldLight: '#E8CFCB',
+          },
+          boxShadow: {
+            luxury: '0 10px 30px -10px rgba(74, 53, 47, 0.12)',
+            soft: '0 4px 16px -4px rgba(184, 125, 117, 0.18)',
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: linear-gradient(180deg, #FDF2F4 0%, #F8F4EF 45%, #FFFFFF 100%);
+      color: #4A352F;
+      -webkit-tap-highlight-color: transparent;
+    }
+    input, select, textarea { font-size: 16px !important; }
+    .rosegold-btn {
+      background: linear-gradient(135deg, #C98F95 0%, #B87D75 55%, #A56962 100%);
+      transition: transform 0.15s ease, opacity 0.2s ease;
+    }
+    .rosegold-btn:active { transform: scale(0.98); }
+    .pill-option { transition: all 0.18s ease; }
+    .pill-option.active {
+      background-color: #4A352F;
+      color: #FFFFFF;
+      border-color: #4A352F;
+      box-shadow: 0 4px 12px rgba(74, 53, 47, 0.18);
+    }
+    .mode-tab { transition: all 0.2s ease; }
+    .mode-tab.active {
+      background-color: #4A352F;
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(74, 53, 47, 0.2);
+    }
+    .input-lux {
+      background-color: #FFFFFF;
+      border: 1.5px solid #EADCD7;
+      border-radius: 16px;
+      padding: 13px 16px;
+      width: 100%;
+      color: #4A352F;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .input-lux:focus {
+      outline: none;
+      border-color: #C98F95;
+      box-shadow: 0 0 0 4px rgba(201, 143, 149, 0.16);
+    }
+    .input-lux::placeholder { color: #B49F99; }
+    .swal2-popup { font-family: 'Prompt', sans-serif !important; border-radius: 24px !important; color: #4A352F !important; }
+    .swal2-confirm { border-radius: 9999px !important; background-color: #B87D75 !important; padding: 10px 28px !important; }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-4 sm:py-10">
+
+  <div class="max-w-lg mx-auto">
+
+    <!-- Brand Header -->
+    <header class="text-center mb-5">
+      <div class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/90 border border-rosegoldLight shadow-sm mb-3">
+        <span class="w-2 h-2 rounded-full bg-dusty"></span>
+        <span class="text-xs font-semibold tracking-widest uppercase text-rosegold">Cherish.EstateProp</span>
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-bold text-choco tracking-tight leading-snug">
+        Cherish Appointment Booking 💗
+      </h1>
+      <p id="headerSubtitle" class="text-xs sm:text-sm text-choco/75 mt-2 leading-relaxed px-2">
+        “เลือกวันและเวลาที่สะดวกเพื่อลงนัดเข้าชมห้องพัก ทีมงานจะตรวจสอบคิวและยืนยันนัดให้โดยเร็วที่สุดค่ะ”
+      </p>
+    </header>
+
+    <!-- Mode Switcher -->
+    <div id="modeSwitcher" class="bg-white p-1.5 rounded-full border border-rosegoldLight shadow-soft grid grid-cols-2 gap-1.5 mb-5">
+      <button type="button" id="tabViewing" onclick="switchMode('viewing')" class="mode-tab active py-3 px-3 rounded-full text-xs sm:text-sm font-semibold">
+        🏠 นัดเข้าชมห้อง
+      </button>
+      <button type="button" id="tabContract" onclick="switchMode('contract')" class="mode-tab py-3 px-3 rounded-full text-xs sm:text-sm font-semibold text-choco/75">
+        📝 นัดเซ็นสัญญาเช่า
+      </button>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 1: VIEWING FORM (นัดเข้าชมห้อง)                                  -->
+    <!-- ===================================================================== -->
+    <main id="viewingFormSection" class="bg-white rounded-3xl shadow-luxury border border-rosegoldLight/60 p-5 sm:p-7">
+      <form id="viewingForm" novalidate class="space-y-5">
+
+        <div>
+          <label for="vProjectName" class="block text-sm font-semibold text-choco mb-2">
+            1. นัดชมที่โครงการ <span class="text-dusty">*</span>
+          </label>
+          <input type="text" id="vProjectName" list="projectSuggestions" placeholder="พิมพ์ชื่อโครงการหรือเลือกจากรายการด้านล่าง" required class="input-lux" autocomplete="off" />
+          <div class="flex flex-wrap gap-1.5 mt-2.5">
+            <button type="button" onclick="selectProject('vProjectName','Hi Rise Ratchayothin')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi Rise Ratchayothin</button>
+            <button type="button" onclick="selectProject('vProjectName','Hi 48 Sutthisan')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi 48 Sutthisan</button>
+            <button type="button" onclick="selectProject('vProjectName','Hi Seacon Station')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi Seacon Station</button>
+            <button type="button" onclick="selectProject('vProjectName','Hi Rise Sukhumvit 101')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi Rise Sukhumvit 101</button>
+            <button type="button" onclick="selectProject('vProjectName','Chateau in Town Ratchayothin')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Chateau in Town Ratchayothin</button>
+            <button type="button" onclick="selectProject('vProjectName','KnightsBridge Kaset')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">KnightsBridge Kaset</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="vRoomPrice" class="block text-sm font-semibold text-choco mb-1.5">
+            2. ราคาห้อง <span class="text-xs font-normal text-choco/55">(ไม่บังคับ)</span>
+          </label>
+          <input type="text" id="vRoomPrice" placeholder="เช่น 12,000 บาท / เดือน หรือ 10,000–15,000 บาท" class="input-lux" />
+          <p class="text-xs text-choco/65 mt-1.5 pl-1">หากสนใจหลายห้องสามารถระบุเป็นช่วงราคา หรือเว้นว่างไว้ได้ค่ะ</p>
+        </div>
+
+        <div>
+          <label for="vPropertyCode" class="block text-sm font-semibold text-choco mb-1.5">
+            3. รหัสทรัพย์ <span class="text-xs font-normal text-choco/55">(ไม่บังคับ)</span>
+          </label>
+          <input type="text" id="vPropertyCode" placeholder="เช่น CH-1024" class="input-lux" />
+          <p class="text-xs text-choco/65 mt-1.5 pl-1">หากมีรหัสทรัพย์ สามารถดูได้จากโพสต์ประกาศห้อง</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-choco mb-2">
+            4. วันและเวลานัดหมาย <span class="text-dusty">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <span class="block text-xs text-choco/70 mb-1 pl-1">วันที่นัดชม</span>
+              <input type="date" id="vDate" required class="input-lux" />
+            </div>
+            <div>
+              <span class="block text-xs text-choco/70 mb-1 pl-1">เวลานัดชม (ไม่เกิน 19:30 น.)</span>
+              <input type="time" id="vTime" max="19:30" required class="input-lux" />
+            </div>
+          </div>
+          <p class="text-[11px] text-rosegold mt-1.5 pl-1">* เปิดให้ลงนัดเข้าชมห้องได้ไม่เกินเวลา 19:30 น. ของทุกวันค่ะ</p>
+          <div id="vThaiPreview" class="hidden mt-2 px-4 py-2.5 rounded-2xl bg-warmbeige border border-rosegoldLight/60 text-xs sm:text-sm text-choco flex items-center gap-2">
+            <span>📅</span><span id="vThaiPreviewText" class="font-medium"></span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="vCustomerName" class="block text-sm font-semibold text-choco mb-2">5. ชื่อลูกค้า <span class="text-dusty">*</span></label>
+            <input type="text" id="vCustomerName" placeholder="ระบุชื่อเล่นหรือชื่อ-นามสกุล" required class="input-lux" />
+          </div>
+          <div>
+            <label for="vCustomerPhone" class="block text-sm font-semibold text-choco mb-2">เบอร์โทรศัพท์ <span class="text-dusty">*</span></label>
+            <input type="tel" id="vCustomerPhone" inputmode="tel" placeholder="08X-XXX-XXXX" required class="input-lux" />
+          </div>
+        </div>
+
+        <div>
+          <label for="vLineName" class="block text-sm font-semibold text-choco mb-1.5">
+            ชื่อไลน์ (LINE Name) <span class="text-dusty">*</span>
+          </label>
+          <input type="text" id="vLineName" placeholder="ระบุชื่อไลน์ของคุณ" required class="input-lux" />
+          <p class="text-[11px] text-rosegold mt-1.5 pl-1">* กรุณาระบุให้ตรงกับชื่อไลน์จริง เพื่อความสะดวกในการค้นหาแชทและคอนเฟิร์มคิวค่ะ</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-choco mb-2">6. วันที่ต้องการย้ายเข้า หากห้องโอเค <span class="text-dusty">*</span></label>
+          <div class="grid grid-cols-2 gap-2" id="moveInOptions">
+            <button type="button" data-value="เข้าอยู่ได้ทันที" class="pill-option px-3 py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">เข้าอยู่ได้ทันที</button>
+            <button type="button" data-value="ภายในเดือนนี้" class="pill-option px-3 py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">ภายในเดือนนี้</button>
+            <button type="button" data-value="เดือนหน้า" class="pill-option px-3 py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">เดือนหน้า</button>
+            <button type="button" data-value="ยังไม่แน่ใจ" class="pill-option px-3 py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">ยังไม่แน่ใจ</button>
+            <button type="button" data-value="CUSTOM_DATE" class="pill-option col-span-2 px-3 py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">📅 ระบุวันที่แน่นอน</button>
+          </div>
+          <div id="customMoveInContainer" class="hidden mt-3">
+            <input type="date" id="customMoveInDate" class="input-lux" />
+            <p id="customMoveInThai" class="text-xs text-rosegold mt-1.5 pl-1 font-medium"></p>
+          </div>
+          <input type="hidden" id="moveInDateValue" />
+        </div>
+
+        <div class="pt-2">
+          <button type="submit" id="vSubmitBtn" class="rosegold-btn w-full py-4 px-6 rounded-full text-white font-semibold text-base shadow-soft">
+            บันทึกนัดหมายเข้าชมห้อง 💗
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODE 2: CONTRACT SIGNING FORM (นัดเซ็นสัญญาเช่า)                      -->
+    <!-- ===================================================================== -->
+    <main id="contractFormSection" class="hidden bg-white rounded-3xl shadow-luxury border border-rosegoldLight/60 p-5 sm:p-7">
+      <form id="contractForm" novalidate class="space-y-5">
+
+        <div>
+          <label for="cProjectName" class="block text-sm font-semibold text-choco mb-2">
+            1. โครงการที่เช่า <span class="text-dusty">*</span>
+          </label>
+          <input type="text" id="cProjectName" list="projectSuggestions" placeholder="พิมพ์ชื่อโครงการหรือเลือกจากรายการด้านล่าง" required class="input-lux" autocomplete="off" />
+          <div class="flex flex-wrap gap-1.5 mt-2.5">
+            <button type="button" onclick="selectProject('cProjectName','Hi Rise Ratchayothin')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi Rise Ratchayothin</button>
+            <button type="button" onclick="selectProject('cProjectName','Hi 48 Sutthisan')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi 48 Sutthisan</button>
+            <button type="button" onclick="selectProject('cProjectName','Hi Seacon Station')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi Seacon Station</button>
+            <button type="button" onclick="selectProject('cProjectName','Hi Rise Sukhumvit 101')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Hi Rise Sukhumvit 101</button>
+            <button type="button" onclick="selectProject('cProjectName','Chateau in Town Ratchayothin')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">Chateau in Town Ratchayothin</button>
+            <button type="button" onclick="selectProject('cProjectName','KnightsBridge Kaset')" class="text-xs px-3 py-1.5 rounded-full bg-softpink text-choco/85 border border-rosegoldLight/70">KnightsBridge Kaset</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="cRoomNumber" class="block text-sm font-semibold text-choco mb-1.5">
+            2. เลขที่ห้อง <span class="text-xs font-normal text-choco/55">(ถ้ามี)</span>
+          </label>
+          <input type="text" id="cRoomNumber" placeholder="เช่น 1205 / อาคาร A ชั้น 12" class="input-lux" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cRentPrice" class="block text-sm font-semibold text-choco mb-2">
+              3. ราคาเช่า / เดือน (บาท) <span class="text-dusty">*</span>
+            </label>
+            <input type="number" id="cRentPrice" inputmode="numeric" placeholder="เช่น 12000" required class="input-lux" />
+          </div>
+          <div>
+            <label for="cBookingDeposit" class="block text-sm font-semibold text-choco mb-2">
+              เงินจองที่โอนแล้ว (บาท)
+            </label>
+            <input type="number" id="cBookingDeposit" inputmode="numeric" placeholder="เช่น 5000 (ถ้ามี)" class="input-lux" />
+          </div>
+        </div>
+
+        <div id="depositCalcBox" class="hidden p-4 rounded-2xl bg-warmbeige border border-rosegoldLight text-xs sm:text-sm space-y-1.5">
+          <p class="font-bold text-choco mb-2">💰 สรุปยอดชำระวันทำสัญญา (โดยประมาณ)</p>
+          <div class="flex justify-between">
+            <span class="text-choco/75">เงินประกันความเสียหาย (2 เดือน)</span>
+            <span id="calcSecurity" class="font-medium">0 บาท</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-choco/75">ค่าเช่าล่วงหน้า (1 เดือน)</span>
+            <span id="calcAdvance" class="font-medium">0 บาท</span>
+          </div>
+          <div class="flex justify-between text-rosegold">
+            <span>หัก เงินจองที่โอนแล้ว</span>
+            <span id="calcBooked" class="font-medium">- 0 บาท</span>
+          </div>
+          <div class="flex justify-between pt-2 border-t border-rosegoldLight font-bold text-choco text-sm sm:text-base">
+            <span>ยอดคงเหลือชำระวันทำสัญญา</span>
+            <span id="calcRemaining" class="text-rosegold">0 บาท</span>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-choco mb-2">
+            4. ระยะสัญญาเช่า <span class="text-dusty">*</span>
+          </label>
+          <div class="grid grid-cols-3 gap-2" id="durationOptions">
+            <button type="button" data-months="12" class="pill-option active py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">12 เดือน</button>
+            <button type="button" data-months="6" class="pill-option py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">6 เดือน</button>
+            <button type="button" data-months="3" class="pill-option py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">3 เดือน</button>
+          </div>
+          <input type="hidden" id="cDurationMonths" value="12" />
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-choco mb-2">
+            5. วันและเวลานัดเซ็นสัญญา <span class="text-dusty">*</span>
+          </label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <span class="block text-xs text-choco/70 mb-1 pl-1">วันที่เซ็นสัญญา (งดวันอาทิตย์/นักขัตฤกษ์)</span>
+              <input type="date" id="cDate" required class="input-lux" />
+            </div>
+            <div>
+              <span class="block text-xs text-choco/70 mb-1 pl-1">เวลา (09:00 – 17:00 น.)</span>
+              <input type="time" id="cTime" min="09:00" max="17:00" required class="input-lux" />
+            </div>
+          </div>
+          <p class="text-[11px] text-rosegold mt-1.5 pl-1 leading-relaxed">
+            * งดขนของวันอาทิตย์และวันหยุดนักขัตฤกษ์ | เวลาขนของ 09:00–17:00 น. (กรุณาอัปเดตเวลาของแต่ละโครงการกับเอเจนต์อีกครั้ง)
+          </p>
+
+          <div id="cDateSummaryBox" class="hidden mt-2.5 p-3.5 rounded-2xl bg-softpink/80 border border-rosegoldLight text-xs sm:text-sm space-y-1.5">
+            <p>📅 <strong>วันเริ่มสัญญา:</strong> <span id="cStartThai"></span></p>
+            <p>📆 <strong>วันสิ้นสุดสัญญา (<span id="cDurLabel">12 เดือน</span>):</strong> <span id="cEndThai" class="font-semibold text-rosegold"></span></p>
+            <p>💳 <strong>รอบชำระค่าเช่า:</strong> <span id="cRentWindow" class="font-semibold text-choco"></span></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="cCustomerName" class="block text-sm font-semibold text-choco mb-2">6. ชื่อ-นามสกุลผู้เช่า <span class="text-dusty">*</span></label>
+            <input type="text" id="cCustomerName" placeholder="ระบุชื่อ-นามสกุลจริง" required class="input-lux" />
+          </div>
+          <div>
+            <label for="cCustomerPhone" class="block text-sm font-semibold text-choco mb-2">เบอร์โทรศัพท์ <span class="text-dusty">*</span></label>
+            <input type="tel" id="cCustomerPhone" inputmode="tel" placeholder="08X-XXX-XXXX" required class="input-lux" />
+          </div>
+        </div>
+
+        <div>
+          <label for="cLineName" class="block text-sm font-semibold text-choco mb-1.5">
+            ชื่อไลน์ (LINE Name) <span class="text-dusty">*</span>
+          </label>
+          <input type="text" id="cLineName" placeholder="ระบุชื่อไลน์ของคุณ" required class="input-lux" />
+          <p class="text-[11px] text-rosegold mt-1.5 pl-1">* กรุณาระบุให้ตรงกับชื่อไลน์จริง เพื่อความสะดวกในการค้นหาแชทและคอนเฟิร์มคิวค่ะ</p>
+        </div>
+
+        <div>
+          <label class="block text-sm font-semibold text-choco mb-2">7. ยานพาหนะ (สำหรับทำสิทธิ์จอดรถ) <span class="text-dusty">*</span></label>
+          <div class="grid grid-cols-3 gap-2" id="carOptions">
+            <button type="button" data-car="ไม่มีรถ" class="pill-option active py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">ไม่มีรถ</button>
+            <button type="button" data-car="รถยนต์" class="pill-option py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">🚗 รถยนต์</button>
+            <button type="button" data-car="มอเตอร์ไซค์" class="pill-option py-2.5 rounded-full border border-rosegoldLight bg-white text-xs sm:text-sm font-medium text-choco">🏍️ มอเตอร์ไซค์</button>
+          </div>
+          <input type="hidden" id="cHasCar" value="ไม่มีรถ" />
+
+          <div id="carNoticeBox" class="hidden mt-2.5 p-3 rounded-2xl bg-amber-50 border border-amber-300 text-xs sm:text-sm text-choco">
+            🚗 <strong>หมายเหตุสำหรับผู้มีรถ:</strong> กรุณาเตรียม <strong>สำเนาทะเบียนรถ</strong> มาในวันทำสัญญาด้วยนะคะ
+          </div>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-warmbeige/80 border border-rosegoldLight/70 space-y-3">
+          <div>
+            <p class="text-sm font-semibold text-choco">8. เอกสารที่ต้องเตรียมวันทำสัญญา</p>
+            <ul class="text-xs text-choco/80 mt-1 space-y-1 list-disc list-inside">
+              <li><strong>บัตรประชาชนตัวจริง</strong> (จำเป็นต้องใช้ในวันเซ็นสัญญา)</li>
+              <li id="docCarItem" class="hidden"><strong>สำเนาทะเบียนรถ</strong> (สำหรับลงทะเบียนสิทธิ์จอดรถ)</li>
+            </ul>
+          </div>
+
+          <div>
+            <label for="cIdCardFile" class="block text-xs sm:text-sm font-semibold text-choco mb-1.5">
+              แนบรูปบัตรประชาชนล่วงหน้า <span class="text-dusty">* (บังคับ)</span>
+            </label>
+            <input type="file" id="cIdCardFile" accept="image/*" required class="block w-full text-xs text-choco file:mr-3 file:py-2 file:px-4 file:rounded-full file:border-0 file:text-xs file:font-semibold file:bg-softpink file:text-rosegold hover:file:bg-rosegoldLight/50" />
+            <p class="text-[11px] text-choco/65 mt-1.5 leading-relaxed">
+              🔒 แนะนำให้ขีดคร่อมระบุ <em>“ใช้สำหรับทำสัญญาเช่าห้องพักเท่านั้น”</em> รูปภาพจะถูกเก็บอย่างปลอดภัยสำหรับทีมงานเท่านั้นค่ะ
+            </p>
+            <p id="idCardStatus" class="hidden text-xs text-rosegold font-medium mt-1"></p>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button type="submit" id="cSubmitBtn" class="rosegold-btn w-full py-4 px-6 rounded-full text-white font-semibold text-base shadow-soft">
+            บันทึกนัดเซ็นสัญญาเช่า 💗
+          </button>
+        </div>
+      </form>
+    </main>
+
+    <datalist id="projectSuggestions">
+      <option value="Hi Rise Ratchayothin"></option>
+      <option value="Hi 48 Sutthisan"></option>
+      <option value="Hi Seacon Station"></option>
+      <option value="Hi Rise Sukhumvit 101"></option>
+      <option value="Chateau in Town Ratchayothin"></option>
+      <option value="KnightsBridge Kaset"></option>
+    </datalist>
+
+    <!-- CONFIRMATION CARD -->
+    <section id="confirmationSection" class="hidden bg-white rounded-3xl shadow-luxury border-2 border-dusty/60 p-6 sm:p-7">
+      <div class="text-center mb-5">
+        <div class="w-14 h-14 mx-auto rounded-full bg-softpink flex items-center justify-center text-2xl mb-3 border border-rosegoldLight">💗</div>
+        <h2 id="cfTitle" class="text-xl font-bold text-choco">บันทึกนัดหมายเรียบร้อยแล้ว 💗</h2>
+        <div class="inline-flex items-center gap-1.5 mt-2 px-4 py-1 rounded-full bg-softpink border border-dusty/50 text-xs font-semibold text-rosegold">
+          <span class="w-2 h-2 rounded-full bg-dusty"></span>
+          สถานะ: รอคอนเฟิร์มรอบที่ 1
+        </div>
+      </div>
+
+      <div class="mb-4 p-4 rounded-2xl bg-choco text-white text-center shadow-soft">
+        <p class="text-[11px] uppercase tracking-widest text-rosegoldLight mb-1">รหัสการนัดหมาย (Booking Code)</p>
+        <div class="flex items-center justify-center gap-2.5">
+          <span id="cfBookingCode" class="text-xl sm:text-2xl font-bold tracking-wider"></span>
+          <button type="button" onclick="copyBookingCode()" class="text-xs px-3 py-1 rounded-full bg-white/15 hover:bg-white/25 border border-white/25 transition">คัดลอก</button>
+        </div>
+      </div>
+
+      <div id="cfDetailsBox" class="bg-warmbeige/70 rounded-2xl p-4 sm:p-5 space-y-2.5 text-sm border border-rosegoldLight/60"></div>
+      <div id="cfConflictBox" class="hidden mt-3 p-3.5 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-choco leading-relaxed"></div>
+
+      <div id="cfLineNotice" class="mt-4 p-4 rounded-2xl bg-softpink border border-dusty/50 text-center">
+        <p class="text-xs sm:text-sm font-semibold text-choco leading-relaxed">
+          “กรุณาแคปหน้าจอข้อมูลนัดหมายนี้ ส่งให้แอดมินทาง LINE OA เพื่อรอการคอนเฟิร์มรอบที่ 1”
+        </p>
+      </div>
+
+      <button type="button" onclick="resetToNewBooking()" class="mt-5 w-full py-3.5 px-6 rounded-full border border-rosegold text-rosegold font-semibold text-sm hover:bg-softpink transition">
+        + ลงนัดหมายรายการใหม่
+      </button>
+    </section>
+
+    <!-- APPOINTMENT INFORMATION NOTICE -->
+    <section class="mt-6 bg-white rounded-3xl border-2 border-dusty/45 shadow-soft p-5 sm:p-6">
+      <div class="flex items-center gap-2 pb-3 mb-4 border-b border-softpink">
+        <span class="inline-block w-1.5 h-6 rounded-full bg-dusty"></span>
+        <h2 class="text-base sm:text-lg font-bold text-choco">สำหรับลูกค้านัดชม อ่านตรงนี้ก่อนนะคะ 💗</h2>
+      </div>
+
+      <div class="space-y-3 text-sm text-choco leading-relaxed">
+        <div class="p-3.5 rounded-2xl bg-softpink/60 border border-rosegoldLight/70">
+          <p class="font-semibold text-rosegold text-xs uppercase tracking-wide mb-1">💟 ขั้นตอนที่ 1 : คอนเฟิร์มนัดรอบแรก</p>
+          <p class="text-sm text-choco">
+            หลังลงนัดเรียบร้อย ระบบจะส่งข้อมูลเข้าแชท LINE OA หรือรบกวน<strong>แคปหน้าจอที่แสดงวัน-เวลานัด และรหัสการนัด</strong> ส่งให้แอดมินเพื่อรอคอนเฟิร์มคิวรอบที่ 1 ค่ะ
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-2xl bg-softpink/60 border border-rosegoldLight/70">
+          <p class="font-semibold text-rosegold text-xs uppercase tracking-wide mb-1">💟 ขั้นตอนที่ 2 : โทรยืนยันก่อนถึงเวลานัด 2 ชม.</p>
+          <p class="text-sm text-choco">
+            ก่อนถึงเวลานัด 2 ชั่วโมง รบกวนลูกค้า<strong>โทรเข้ามาคอนเฟิร์มกับทีมงานอีกครั้ง</strong> เพื่อยืนยันการเข้าชมและเช็กสถานะห้องว่ายังว่างอยู่หรือไม่ค่ะ
+          </p>
+        </div>
+
+        <div class="bg-softpink/80 rounded-2xl p-4 border border-rosegoldLight/70 my-3">
+          <p class="text-xs font-semibold uppercase tracking-wider text-rosegold mb-2.5">ติดต่อทีมงาน</p>
+          <div class="space-y-2">
+            <a href="tel:0622199023" class="flex items-center justify-between bg-white px-4 py-2.5 rounded-full border border-rosegoldLight/70 text-choco font-medium text-sm hover:border-dusty transition">
+              <span>📞 062-219-9023 K’บอส</span><span class="text-xs font-semibold text-rosegold">โทรออก</span>
+            </a>
+            <a href="tel:0652832479" class="flex items-center justify-between bg-white px-4 py-2.5 rounded-full border border-rosegoldLight/70 text-choco font-medium text-sm hover:border-dusty transition">
+              <span>📞 065-283-2479 K’ช่อแก้ว</span><span class="text-xs font-semibold text-rosegold">โทรออก</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="bg-warmbeige/80 rounded-2xl p-4 border border-rosegoldLight/50 text-xs sm:text-sm space-y-2">
+          <p class="font-semibold text-choco">หมายเหตุสำคัญ:</p>
+          <p class="text-choco/85 leading-relaxed">
+            หากห้องติดจองไปก่อน ทางเอเจนท์ขออนุญาตยกเลิกนัดหมาย เนื่องจากไม่สามารถควบคุมสถานะห้องจากเจ้าของห้องได้ โดยทางเจ้าของห้องให้สิทธิ์ลูกค้าที่พร้อมจองก่อน
+          </p>
+          <p class="font-medium text-rosegold pt-1">ขอบคุณที่เข้าใจและไว้วางใจ Cherish.EstateProp 🙏🏻</p>
+        </div>
+      </div>
+    </section>
+
+    <footer class="text-center mt-8 pb-6 text-choco/70 space-y-1">
+      <p class="text-sm font-bold tracking-wide text-choco">Cherish.EstateProp</p>
+      <p class="text-xs text-rosegold font-medium">Your Trusted Real Estate Agent</p>
+      <p class="text-[11px] text-choco/55 pt-1">© 2026 Cherish.EstateProp. All Rights Reserved.</p>
+    </footer>
+  </div>
+
+  <script>
+    const LIFF_ID = '2013417626-VhNE2O6M';
+    const GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxZ2e1a9_mm8gT1zmH7QAv7792KvFA41pZnXRLKg0mHeqZAOYFCkDmr1OY5VE_NFSUyLA/exec';
+
+    let currentMode = 'viewing';
+    let isSubmitting = false;
+    let currentSubmissionToken = generateToken();
+    let latestBookingCode = '';
+    let idCardPayload = { base64: '', mimeType: '' };
+    let isLiffReady = false;
+
+    const THAI_DAYS = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+    const THAI_MONTHS = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+    const THAI_HOLIDAYS = [
+      '2026-01-01','2026-01-02','2026-03-03','2026-04-06','2026-04-13','2026-04-14','2026-04-15',
+      '2026-05-01','2026-05-04','2026-05-31','2026-06-01','2026-06-03','2026-07-28','2026-07-29',
+      '2026-07-30','2026-08-12','2026-10-13','2026-10-23','2026-12-05','2026-12-07','2026-12-10','2026-12-31',
+      '2027-01-01','2027-02-21','2027-02-22','2027-04-06','2027-04-13','2027-04-14','2027-04-15',
+      '2027-05-01','2027-05-04','2027-05-20','2027-06-03','2027-07-18','2027-07-19','2027-07-28',
+      '2027-08-12','2027-10-13','2027-10-23','2027-12-05','2027-12-06','2027-12-10','2027-12-31'
+    ];
+
+    document.addEventListener('DOMContentLoaded', function () {
+      const todayStr = formatDateYMD(getBangkokNow());
+      ['vDate', 'cDate', 'customMoveInDate'].forEach(id => document.getElementById(id).setAttribute('min', todayStr));
+
+      setupMoveInPills();
+      setupViewingListeners();
+      setupContractListeners();
+      initLiff();
+    });
+
+    async function initLiff() {
+      try {
+        await liff.init({ liffId: LIFF_ID });
+        isLiffReady = true;
+        if (liff.isLoggedIn()) {
+          const profile = await liff.getProfile();
+          if (profile && profile.displayName) {
+            document.getElementById('vLineName').value = profile.displayName;
+            document.getElementById('cLineName').value = profile.displayName;
+          }
+        } else if (liff.isInClient()) {
+          liff.login();
+        }
+      } catch (err) {
+        console.warn('LIFF init skipped:', err);
+      }
+    }
+
+    function switchMode(mode) {
+      currentMode = mode;
+      document.getElementById('tabViewing').classList.toggle('active', mode === 'viewing');
+      document.getElementById('tabContract').classList.toggle('active', mode === 'contract');
+      document.getElementById('tabViewing').classList.toggle('text-choco/75', mode !== 'viewing');
+      document.getElementById('tabContract').classList.toggle('text-choco/75', mode !== 'contract');
+
+      document.getElementById('viewingFormSection').classList.toggle('hidden', mode !== 'viewing');
+      document.getElementById('contractFormSection').classList.toggle('hidden', mode !== 'contract');
+
+      document.getElementById('headerSubtitle').textContent = mode === 'viewing'
+        ? '“เลือกวันและเวลาที่สะดวกเพื่อลงนัดเข้าชมห้องพัก ทีมงานจะตรวจสอบคิวและยืนยันนัดให้โดยเร็วที่สุดค่ะ”'
+        : '“กรอกข้อมูลเพื่อลงนัดเซ็นสัญญาเช่า คำนวณยอดชำระและเตรียมเอกสารล่วงหน้าได้อย่างสะดวกค่ะ”';
+    }
+
+    function generateToken() {
+      return 'CH_' + Date.now() + '_' + Math.random().toString(36).substring(2, 10);
+    }
+
+    function getBangkokNow() {
+      return new Date(new Date().toLocaleString('en-US', { timeZone: 'Asia/Bangkok' }));
+    }
+
+    function formatDateYMD(dt) {
+      return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    }
+
+    function formatThaiDateFromYMD(ymd) {
+      if (!ymd || !/^\d{4}-\d{2}-\d{2}$/.test(ymd)) return '';
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      return `วัน${THAI_DAYS[dt.getDay()]}ที่ ${d} ${THAI_MONTHS[m - 1]} ${y + 543}`;
+    }
+
+    function selectProject(inputId, name) {
+      const el = document.getElementById(inputId);
+      el.value = name;
+      el.focus();
+    }
+
+    function parseTimeMinutes(t) {
+      if (!/^\d{2}:\d{2}$/.test(t)) return null;
+      const [h, m] = t.split(':').map(Number);
+      return h * 60 + m;
+    }
+
+    /* ==================== MODE 1: VIEWING ==================== */
+    function setupMoveInPills() {
+      const buttons = document.querySelectorAll('#moveInOptions .pill-option');
+      const customBox = document.getElementById('customMoveInContainer');
+      const customInput = document.getElementById('customMoveInDate');
+      const hiddenInput = document.getElementById('moveInDateValue');
+
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const val = btn.getAttribute('data-value');
+          if (val === 'CUSTOM_DATE') {
+            customBox.classList.remove('hidden');
+            hiddenInput.value = customInput.value ? formatThaiDateFromYMD(customInput.value) : '';
+          } else {
+            customBox.classList.add('hidden');
+            hiddenInput.value = val;
+          }
+        });
+      });
+
+      customInput.addEventListener('change', () => {
+        const formatted = formatThaiDateFromYMD(customInput.value);
+        document.getElementById('customMoveInThai').textContent = formatted ? 'วันที่เลือก: ' + formatted : '';
+        hiddenInput.value = formatted;
+      });
+    }
+
+    function setupViewingListeners() {
+      const dEl = document.getElementById('vDate');
+      const tEl = document.getElementById('vTime');
+      const update = () => {
+        const box = document.getElementById('vThaiPreview');
+        if (!dEl.value) { box.classList.add('hidden'); return; }
+        document.getElementById('vThaiPreviewText').textContent = tEl.value
+          ? `${formatThaiDateFromYMD(dEl.value)} เวลา ${tEl.value} น.`
+          : formatThaiDateFromYMD(dEl.value);
+        box.classList.remove('hidden');
+      };
+      dEl.addEventListener('change', update);
+      tEl.addEventListener('change', update);
+
+      document.getElementById('viewingForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (isSubmitting) return;
+
+        const projectName = document.getElementById('vProjectName').value.trim();
+        const roomPrice = document.getElementById('vRoomPrice').value.trim();
+        const propertyCode = document.getElementById('vPropertyCode').value.trim();
+        const appointmentDate = dEl.value.trim();
+        const appointmentTime = tEl.value.trim();
+        const rawName = document.getElementById('vCustomerName').value.trim();
+        const lineName = document.getElementById('vLineName').value.trim();
+        const customerPhone = document.getElementById('vCustomerPhone').value.trim();
+        const moveInDate = document.getElementById('moveInDateValue').value.trim();
+
+        if (!projectName) return showWarn('กรุณาระบุชื่อโครงการ');
+        if (!appointmentDate || !appointmentTime) return showWarn('กรุณาเลือกวันที่และเวลานัดหมาย');
+        if (parseTimeMinutes(appointmentTime) > 19 * 60 + 30) return showWarn('นัดชมห้องได้ไม่เกิน 19:30 น. เท่านั้นค่ะ');
+        if (!rawName || !customerPhone) return showWarn('กรุณากรอกชื่อและเบอร์โทรศัพท์');
+        if (!lineName) return showWarn('กรุณาระบุชื่อไลน์ให้ตรงกับไลน์จริงค่ะ');
+        if (customerPhone.replace(/\D/g, '').length < 9) return showWarn('กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง');
+        if (!moveInDate) return showWarn('กรุณาเลือกวันที่ต้องการย้ายเข้า');
+        if (new Date(`${appointmentDate}T${appointmentTime}:00+07:00`).getTime() <= Date.now()) {
+          return showWarn('ไม่สามารถเลือกวันและเวลาที่ผ่านมาแล้วได้');
+        }
+
+        const customerName = `${rawName} (LINE: ${lineName})`;
+        submitToServer('createAppointment', {
+          projectName, roomPrice, propertyCode, appointmentDate, appointmentTime,
+          customerName, customerPhone, moveInDate, submissionToken: currentSubmissionToken
+        });
+      });
+    }
+
+    /* ==================== MODE 2: CONTRACT ==================== */
+    function setupContractListeners() {
+      const rentEl = document.getElementById('cRentPrice');
+      const bookEl = document.getElementById('cBookingDeposit');
+      const updateMoney = () => {
+        const rent = Number(rentEl.value) || 0;
+        const booked = Number(bookEl.value) || 0;
+        const box = document.getElementById('depositCalcBox');
+        if (rent <= 0) { box.classList.add('hidden'); return; }
+        const sec = rent * 2;
+        const adv = rent;
+        const rem = Math.max(0, sec + adv - booked);
+        document.getElementById('calcSecurity').textContent = sec.toLocaleString() + ' บาท';
+        document.getElementById('calcAdvance').textContent = adv.toLocaleString() + ' บาท';
+        document.getElementById('calcBooked').textContent = '- ' + booked.toLocaleString() + ' บาท';
+        document.getElementById('calcRemaining').textContent = rem.toLocaleString() + ' บาท';
+        box.classList.remove('hidden');
+      };
+      rentEl.addEventListener('input', updateMoney);
+      bookEl.addEventListener('input', updateMoney);
+
+      document.querySelectorAll('#durationOptions .pill-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#durationOptions .pill-option').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          document.getElementById('cDurationMonths').value = btn.getAttribute('data-months');
+          updateContractDateSummary();
+        });
+      });
+
+      document.querySelectorAll('#carOptions .pill-option').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#carOptions .pill-option').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const val = btn.getAttribute('data-car');
+          document.getElementById('cHasCar').value = val;
+          document.getElementById('carNoticeBox').classList.toggle('hidden', val === 'ไม่มีรถ');
+          document.getElementById('docCarItem').classList.toggle('hidden', val === 'ไม่มีรถ');
+        });
+      });
+
+      document.getElementById('cDate').addEventListener('change', updateContractDateSummary);
+
+      document.getElementById('cIdCardFile').addEventListener('change', function (e) {
+        const file = e.target.files[0];
+        const statusEl = document.getElementById('idCardStatus');
+        if (!file) { idCardPayload = { base64: '', mimeType: '' }; statusEl.classList.add('hidden'); return; }
+        statusEl.textContent = 'กำลังเตรียมรูปภาพ...';
+        statusEl.classList.remove('hidden');
+
+        compressImage(file, 1200, 0.78, (base64, mimeType) => {
+          idCardPayload = { base64, mimeType };
+          statusEl.textContent = '✅ แนบรูปบัตรประชาชนพร้อมส่งแล้ว (' + file.name + ')';
+        });
+      });
+
+      document.getElementById('contractForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (isSubmitting) return;
+
+        const projectName = document.getElementById('cProjectName').value.trim();
+        const roomNumber = document.getElementById('cRoomNumber').value.trim();
+        const rentPrice = document.getElementById('cRentPrice').value.trim();
+        const bookingDeposit = document.getElementById('cBookingDeposit').value.trim();
+        const durationMonths = document.getElementById('cDurationMonths').value;
+        const contractDate = document.getElementById('cDate').value.trim();
+        const contractTime = document.getElementById('cTime').value.trim();
+        const rawName = document.getElementById('cCustomerName').value.trim();
+        const lineName = document.getElementById('cLineName').value.trim();
+        const customerPhone = document.getElementById('cCustomerPhone').value.trim();
+        const hasCar = document.getElementById('cHasCar').value;
+
+        if (!projectName) return showWarn('กรุณาระบุโครงการที่เช่า');
+        if (!rentPrice || Number(rentPrice) <= 0) return showWarn('กรุณาระบุราคาค่าเช่าต่อเดือน');
+        if (!contractDate || !contractTime) return showWarn('กรุณาเลือกวันและเวลานัดเซ็นสัญญา');
+
+        const [y, m, d] = contractDate.split('-').map(Number);
+        if (new Date(y, m - 1, d).getDay() === 0) return showWarn('วันอาทิตย์งดขนของ กรุณาเลือกวันอื่นค่ะ');
+        if (THAI_HOLIDAYS.includes(contractDate)) return showWarn('วันหยุดนักขัตฤกษ์งดขนของ กรุณาเลือกวันอื่นค่ะ');
+
+        const mins = parseTimeMinutes(contractTime);
+        if (mins < 9 * 60 || mins > 17 * 60) return showWarn('เวลานัดต้องอยู่ระหว่าง 09:00 – 17:00 น. เท่านั้นค่ะ');
+        if (new Date(`${contractDate}T${contractTime}:00+07:00`).getTime() <= Date.now()) {
+          return showWarn('ไม่สามารถเลือกวันและเวลาที่ผ่านมาแล้วได้');
+        }
+        if (!rawName || !customerPhone) return showWarn('กรุณากรอกชื่อ-นามสกุลและเบอร์โทรศัพท์');
+        if (!lineName) return showWarn('กรุณาระบุชื่อไลน์ให้ตรงกับไลน์จริงค่ะ');
+        if (customerPhone.replace(/\D/g, '').length < 9) return showWarn('กรุณากรอกเบอร์โทรศัพท์ให้ถูกต้อง');
+        if (!idCardPayload.base64) return showWarn('กรุณาแนบรูปบัตรประชาชนก่อนบันทึกนัดเซ็นสัญญาค่ะ');
+
+        const customerName = `${rawName} (LINE: ${lineName})`;
+        submitToServer('createContractAppointment', {
+          projectName, roomNumber, rentPrice, bookingDeposit, durationMonths,
+          contractDate, contractTime, customerName, customerPhone, hasCar,
+          idCardBase64: idCardPayload.base64,
+          idCardMimeType: idCardPayload.mimeType,
+          submissionToken: currentSubmissionToken
+        });
+      });
+    }
+
+    function updateContractDateSummary() {
+      const dateEl = document.getElementById('cDate');
+      const box = document.getElementById('cDateSummaryBox');
+      const ymd = dateEl.value;
+      if (!ymd) { box.classList.add('hidden'); return; }
+
+      const [y, m, d] = ymd.split('-').map(Number);
+      const dt = new Date(y, m - 1, d);
+      if (dt.getDay() === 0) {
+        showWarn('วันอาทิตย์งดขนของ กรุณาเลือกวันอื่นค่ะ');
+        dateEl.value = '';
+        box.classList.add('hidden');
+        return;
+      }
+      if (THAI_HOLIDAYS.includes(ymd)) {
+        showWarn('วันดังกล่าวเป็นวันหยุดนักขัตฤกษ์ งดขนของ กรุณาเลือกวันอื่นค่ะ');
+        dateEl.value = '';
+        box.classList.add('hidden');
+        return;
+      }
+
+      const months = Number(document.getElementById('cDurationMonths').value) || 12;
+      const endDt = new Date(y, m - 1 + months, d - 1);
+      const endYMD = formatDateYMD(endDt);
+      const endDay = d + 4;
+      const rentWindow = endDay <= 31
+        ? `ชำระภายในวันที่ ${d}–${endDay} ของทุกเดือน`
+        : `ชำระภายในวันที่ ${d} ถึงวันที่ ${endDay - 30} ของเดือนถัดไป (5 วัน)`;
+
+      document.getElementById('cStartThai').textContent = formatThaiDateFromYMD(ymd);
+      document.getElementById('cDurLabel').textContent = months + ' เดือน';
+      document.getElementById('cEndThai').textContent = formatThaiDateFromYMD(endYMD);
+      document.getElementById('cRentWindow').textContent = rentWindow;
+      box.classList.remove('hidden');
+    }
+
+    function compressImage(file, maxWidth, quality, callback) {
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        const img = new Image();
+        img.onload = function () {
+          let w = img.width, h = img.height;
+          if (w > maxWidth) { h = Math.round((h * maxWidth) / w); w = maxWidth; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w; canvas.height = h;
+          canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
+          callback(dataUrl.split(',')[1], 'image/jpeg');
+        };
+        img.src = e.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    /* ==================== SERVER SUBMISSION (FETCH TO GAS) ==================== */
+    async function submitToServer(action, payload) {
+      isSubmitting = true;
+      Swal.fire({
+        title: 'กำลังบันทึกนัดหมาย...',
+        text: 'กรุณารอสักครู่ ระบบกำลังเชื่อมต่อไปยัง Google Calendar',
+        allowOutsideClick: false,
+        allowEscapeKey: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      try {
+        const response = await fetch(GAS_API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, payload })
+        });
+        const res = await response.json();
+        await handleSuccess(res);
+      } catch (err) {
+        handleFailure(err);
+      }
+    }
+
+    async function handleSuccess(res) {
+      isSubmitting = false;
+      if (!res || !res.success) {
+        Swal.fire({ icon: 'error', title: 'ไม่สามารถบันทึกนัดหมายได้', text: (res && res.message) || 'กรุณาลองใหม่อีกครั้ง', confirmButtonText: 'ตกลง' });
+        return;
+      }
+
+      const d = res.data;
+      latestBookingCode = d.bookingCode || '-';
+      document.getElementById('cfTitle').textContent = res.message;
+      document.getElementById('cfBookingCode').textContent = latestBookingCode;
+
+      let rowsHtml = '';
+      let lineMsg = '';
+      if (res.mode === 'contract') {
+        rowsHtml = [
+          rowItem('ประเภทการนัด', '📝 นัดเซ็นสัญญาเช่า'),
+          rowItem('ชื่อ-นามสกุล', d.customerName),
+          rowItem('โครงการ / ห้อง', d.projectName + (d.roomNumber !== '-' ? ' (' + d.roomNumber + ')' : '')),
+          rowItem('วันที่เซ็นสัญญา', d.thaiDateFormatted),
+          rowItem('เวลานัดหมาย', d.timeDisplay),
+          rowItem('ระยะสัญญา', d.durationText + ' (สิ้นสุด ' + d.thaiEndDate + ')'),
+          rowItem('รอบชำระค่าเช่า', d.rentDueWindow),
+          rowItem('ยอดชำระวันทำสัญญา', d.remainingDue + ' บาท'),
+          rowItem('ยานพาหนะ', d.hasCar)
+        ].join('');
+
+        lineMsg = `📝 ยืนยันการลงนัดเซ็นสัญญาเช่า\nรหัสการนัด: ${latestBookingCode}\nโครงการ: ${d.projectName}${d.roomNumber !== '-' ? ' (' + d.roomNumber + ')' : ''}\nวันที่: ${d.thaiDateFormatted}\nเวลา: ${d.timeDisplay}\nผู้เช่า: ${d.customerName}\nเบอร์โทร: ${d.customerPhone}\nยานพาหนะ: ${d.hasCar}\n\nรอแอดมินคอนเฟิร์มคิวรอบที่ 1 ค่ะ 💗`;
+      } else {
+        rowsHtml = [
+          rowItem('ประเภทการนัด', '🏠 นัดเข้าชมห้อง'),
+          rowItem('ชื่อลูกค้า', d.customerName),
+          rowItem('โครงการ', d.projectName),
+          rowItem('วันที่นัด', d.thaiDateFormatted),
+          rowItem('เวลานัด', d.timeDisplay),
+          rowItem('เบอร์ติดต่อ', d.customerPhone)
+        ].join('');
+
+        lineMsg = `🏠 ยืนยันการลงนัดเข้าชมห้อง\nรหัสการนัด: ${latestBookingCode}\nโครงการ: ${d.projectName}\nวันที่: ${d.thaiDateFormatted}\nเวลา: ${d.timeDisplay}\nลูกค้า: ${d.customerName}\nเบอร์โทร: ${d.customerPhone}\n\nรอแอดมินคอนเฟิร์มคิวรอบที่ 1 ค่ะ 💗`;
+      }
+
+      // ส่งข้อความสรุปเข้าแชท LINE อัตโนมัติ (ถ้าเปิดผ่านแอป LINE)
+      let sentToLine = false;
+      if (isLiffReady && liff.isInClient()) {
+        try {
+          await liff.sendMessages([{ type: 'text', text: lineMsg }]);
+          sentToLine = true;
+        } catch (liffErr) {
+          console.warn('Cannot auto-send LINE message:', liffErr);
+        }
+      }
+
+      document.getElementById('cfDetailsBox').innerHTML = rowsHtml;
+
+      const conflictBox = document.getElementById('cfConflictBox');
+      if (res.hasConflict && res.conflictNote) {
+        conflictBox.textContent = '📌 ' + res.conflictNote;
+        conflictBox.classList.remove('hidden');
+      } else {
+        conflictBox.classList.add('hidden');
+      }
+
+      if (sentToLine) {
+        document.getElementById('cfLineNotice').innerHTML =
+          '<p class="text-xs sm:text-sm font-semibold text-choco leading-relaxed">✅ ระบบได้ส่งข้อมูลนัดหมายนี้เข้าแชท LINE OA ให้เรียบร้อยแล้วค่ะ รอแอดมินคอนเฟิร์มคิวรอบที่ 1 นะคะ 💗</p>';
+      }
+
+      document.getElementById('modeSwitcher').classList.add('hidden');
+      document.getElementById('viewingFormSection').classList.add('hidden');
+      document.getElementById('contractFormSection').classList.add('hidden');
+      document.getElementById('confirmationSection').classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+
+      Swal.fire({
+        icon: 'success',
+        title: res.message,
+        html: `<div class="my-2 py-2.5 px-4 rounded-2xl bg-[#4A352F] text-white"><div class="text-[11px] text-[#E8CFCB]">รหัสการนัดหมาย</div><div class="text-lg font-bold tracking-wider">${escapeHtml(latestBookingCode)}</div></div><p class="text-xs font-semibold text-[#B87D75] mt-3">${sentToLine ? 'ระบบส่งข้อมูลเข้าแชท LINE OA ให้เรียบร้อยแล้วค่ะ 💗' : '“กรุณาแคปหน้าจอข้อมูลนัดหมายนี้ ส่งให้แอดมินทาง LINE OA เพื่อรอการคอนเฟิร์มรอบที่ 1”'}</p>`,
+        confirmButtonText: 'ตกลง'
+      });
+    }
+
+    function handleFailure(err) {
+      isSubmitting = false;
+      Swal.fire({ icon: 'error', title: 'เกิดข้อผิดพลาดในการเชื่อมต่อ', text: (err && err.message) || 'กรุณาลองใหม่อีกครั้ง', confirmButtonText: 'ลองใหม่' });
+    }
+
+    function resetToNewBooking() {
+      document.getElementById('viewingForm').reset();
+      document.getElementById('contractForm').reset();
+      document.getElementById('vThaiPreview').classList.add('hidden');
+      document.getElementById('cDateSummaryBox').classList.add('hidden');
+      document.getElementById('depositCalcBox').classList.add('hidden');
+      document.getElementById('carNoticeBox').classList.add('hidden');
+      document.getElementById('docCarItem').classList.add('hidden');
+      document.getElementById('idCardStatus').classList.add('hidden');
+      document.getElementById('cHasCar').value = 'ไม่มีรถ';
+      document.querySelectorAll('#carOptions .pill-option').forEach((b, i) => b.classList.toggle('active', i === 0));
+      idCardPayload = { base64: '', mimeType: '' };
+      latestBookingCode = '';
+      currentSubmissionToken = generateToken();
+      initLiff();
+
+      document.getElementById('confirmationSection').classList.add('hidden');
+      document.getElementById('modeSwitcher').classList.remove('hidden');
+      switchMode(currentMode);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function copyBookingCode() {
+      if (!latestBookingCode || !navigator.clipboard) return;
+      navigator.clipboard.writeText(latestBookingCode).then(() => {
+        Swal.fire({ toast: true, position: 'top', icon: 'success', title: 'คัดลอกรหัส ' + latestBookingCode + ' แล้ว', showConfirmButton: false, timer: 1800 });
+      });
+    }
+
+    function rowItem(label, val) {
+      return `<div class="flex justify-between gap-3 border-b border-rosegoldLight/40 pb-2 last:border-b-0 last:pb-0"><span class="text-choco/65 shrink-0">${label}</span><span class="font-semibold text-choco text-right">${escapeHtml(val)}</span></div>`;
+    }
+
+    function showWarn(msg) {
+      Swal.fire({ icon: 'warning', title: 'กรุณาตรวจสอบข้อมูล', text: msg, confirmButtonText: 'ตกลง' });
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
